@@ -1,0 +1,657 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Infinite Knowledge Explorer</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            --bg-primary: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            --bg-secondary: #ffffff;
+            --text-primary: #333333;
+            --text-secondary: #666666;
+            --accent: #4f46e5;
+            --shadow: 0 10px 25px rgba(0,0,0,0.1);
+            --card-bg: rgba(255,255,255,0.95);
+            --border-radius: 20px;
+        }
+
+        [data-theme="dark"] {
+            --bg-primary: linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%);
+            --bg-secondary: #1a1a2e;
+            --text-primary: #ffffff;
+            --text-secondary: #cccccc;
+            --accent: #6366f1;
+            --card-bg: rgba(26, 26, 46, 0.9);
+        }
+
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+            background: var(--bg-primary);
+            color: var(--text-primary);
+            min-height: 100vh;
+            transition: all 0.3s ease;
+        }
+
+        .header {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            background: var(--card-bg);
+            backdrop-filter: blur(20px);
+            z-index: 1000;
+            padding: 1rem 2rem;
+            box-shadow: var(--shadow);
+            border-bottom: 1px solid rgba(255,255,255,0.1);
+        }
+
+        .header-content {
+            max-width: 1200px;
+            margin: 0 auto;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .logo {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            font-size: 1.5rem;
+            font-weight: 700;
+            background: linear-gradient(45deg, var(--accent), #8b5cf6);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .controls {
+            display: flex;
+            gap: 1rem;
+            align-items: center;
+        }
+
+        .category-filter {
+            display: flex;
+            gap: 0.5rem;
+            flex-wrap: wrap;
+        }
+
+        .category-btn {
+            padding: 0.5rem 1rem;
+            border: 2px solid var(--accent);
+            background: transparent;
+            color: var(--accent);
+            border-radius: 25px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-weight: 500;
+        }
+
+        .category-btn:hover,
+        .category-btn.active {
+            background: var(--accent);
+            color: white;
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(79, 70, 229, 0.3);
+        }
+
+        .theme-toggle {
+            background: var(--card-bg);
+            border: 2px solid var(--accent);
+            color: var(--text-primary);
+            padding: 0.5rem;
+            border-radius: 50%;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-size: 1.2rem;
+        }
+
+        .theme-toggle:hover {
+            transform: rotate(180deg) scale(1.1);
+            background: var(--accent);
+            color: white;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 120px 2rem 2rem;
+        }
+
+        .content-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(350px, 1fr));
+            gap: 2rem;
+            margin-bottom: 3rem;
+        }
+
+        .content-card {
+            background: var(--card-bg);
+            border-radius: var(--border-radius);
+            overflow: hidden;
+            box-shadow: var(--shadow);
+            transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            position: relative;
+            cursor: pointer;
+        }
+
+        .content-card:hover {
+            transform: translateY(-10px) scale(1.02);
+            box-shadow: 0 20px 40px rgba(0,0,0,0.15);
+        }
+
+        .card-image {
+            width: 100%;
+            height: 200px;
+            object-fit: cover;
+            transition: transform 0.4s ease;
+        }
+
+        .content-card:hover .card-image {
+            transform: scale(1.1);
+        }
+
+        .card-content {
+            padding: 1.5rem;
+        }
+
+        .card-category {
+            display: inline-block;
+            background: linear-gradient(45deg, var(--accent), #8b5cf6);
+            color: white;
+            padding: 0.3rem 0.8rem;
+            border-radius: 15px;
+            font-size: 0.8rem;
+            font-weight: 600;
+            margin-bottom: 1rem;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .card-title {
+            font-size: 1.3rem;
+            font-weight: 700;
+            margin-bottom: 0.8rem;
+            color: var(--text-primary);
+            line-height: 1.4;
+        }
+
+        .card-description {
+            color: var(--text-secondary);
+            line-height: 1.6;
+            margin-bottom: 1rem;
+        }
+
+        .card-footer {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-top: 1rem;
+            padding-top: 1rem;
+            border-top: 1px solid rgba(0,0,0,0.1);
+        }
+
+        .card-date {
+            font-size: 0.9rem;
+            color: var(--text-secondary);
+        }
+
+        .card-link {
+            color: var(--accent);
+            text-decoration: none;
+            font-weight: 600;
+            padding: 0.5rem 1rem;
+            border: 2px solid var(--accent);
+            border-radius: 25px;
+            transition: all 0.3s ease;
+        }
+
+        .card-link:hover {
+            background: var(--accent);
+            color: white;
+        }
+
+        .loading {
+            text-align: center;
+            padding: 3rem;
+            font-size: 1.2rem;
+            color: var(--text-secondary);
+        }
+
+        .loading-spinner {
+            width: 50px;
+            height: 50px;
+            border: 4px solid var(--accent);
+            border-top: 4px solid transparent;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 1rem;
+        }
+
+        .stats {
+            display: flex;
+            justify-content: center;
+            gap: 2rem;
+            margin: 2rem 0;
+            padding: 1.5rem;
+            background: var(--card-bg);
+            border-radius: var(--border-radius);
+            box-shadow: var(--shadow);
+        }
+
+        .stat {
+            text-align: center;
+        }
+
+        .stat-number {
+            font-size: 2rem;
+            font-weight: 700;
+            background: linear-gradient(45deg, var(--accent), #8b5cf6);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .stat-label {
+            color: var(--text-secondary);
+            font-size: 0.9rem;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        @keyframes fadeInUp {
+            from {
+                opacity: 0;
+                transform: translateY(30px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .card-animate {
+            animation: fadeInUp 0.6s ease forwards;
+        }
+
+        @media (max-width: 768px) {
+            .header-content {
+                flex-direction: column;
+                gap: 1rem;
+            }
+            
+            .category-filter {
+                justify-content: center;
+            }
+            
+            .container {
+                padding: 160px 1rem 1rem;
+            }
+            
+            .content-grid {
+                grid-template-columns: 1fr;
+            }
+            
+            .stats {
+                flex-direction: column;
+                gap: 1rem;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <div class="header-content">
+            <div class="logo">
+                🌍 Infinite Knowledge Explorer
+            </div>
+            <div class="controls">
+                <div class="category-filter">
+                    <button class="category-btn active" data-category="all">All</button>
+                    <button class="category-btn" data-category="tech">Tech</button>
+                    <button class="category-btn" data-category="science">Science</button>
+                    <button class="category-btn" data-category="history">History</button>
+                    <button class="category-btn" data-category="travel">Travel</button>
+                    <button class="category-btn" data-category="mystery">Mystery</button>
+                </div>
+                <button class="theme-toggle" onclick="toggleTheme()">🌙</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="container">
+        <div class="stats">
+            <div class="stat">
+                <div class="stat-number" id="articles-count">0</div>
+                <div class="stat-label">Articles Loaded</div>
+            </div>
+            <div class="stat">
+                <div class="stat-number" id="categories-count">6</div>
+                <div class="stat-label">Categories</div>
+            </div>
+            <div class="stat">
+                <div class="stat-number" id="scroll-progress">0%</div>
+                <div class="stat-label">Explored</div>
+            </div>
+        </div>
+
+        <div class="content-grid" id="content-grid">
+            <!-- Content will be dynamically loaded here -->
+        </div>
+
+        <div class="loading" id="loading">
+            <div class="loading-spinner"></div>
+            <div>Loading more fascinating content...</div>
+        </div>
+    </div>
+
+    <script>
+        const contentData = {
+            tech: [
+                {
+                    title: "Google's Willow Quantum Chip Breakthrough",
+                    description: "Google's new quantum chip achieves error-correction milestone, showing quantum computers will get more accurate as they grow larger.",
+        
+                    date: "2024-12-09",
+                    link: "https://blog.google/technology/research/google-willow-quantum-chip/"
+                },
+                {
+                    title: "Quantum AI Outpaces Supercomputers",
+                    description: "New quantum algorithms demonstrate increased speed, accuracy and efficiency over classical computing methods for machine learning.",
+                    
+                    link: "https://www.livescience.com/technology/computing/quantum-ai-algorithms-already-outpace-the-fastest-supercomputers-study-says"
+                },
+                {
+                    title: "Quantum Computing Industry Stabilization",
+                    description: "2024 marked a shift from growing qubits to stabilizing them, signaling quantum tech could soon become reliable infrastructure.",
+                    
+                    date: "2024-12-01",
+                    link: "https://www.mckinsey.com/capabilities/mckinsey-digital/our-insights/the-year-of-quantum-from-concept-to-reality-in-2025"
+                },
+                {
+                    title: "IBM's Quantum Computing Advances",
+                    description: "IBM announces major developments in quantum research alongside Microsoft and Boeing at the Quantum World Congress.",
+                    
+                    date: "2024-04-15",
+                    link: "https://time.com/7282334/the-quantum-era-has-begun/"
+                }
+            ],
+            science: [
+                {
+                    title: "Complete Fruit Fly Brain Map Revealed",
+                    description: "Scientists released a completed map of nearly 140,000 neurons in a fruit fly brain - Science's 2024 'breakthrough of the year.'",
+                   
+                    date: "2024-10-02",
+                    link: "https://www.discovermagazine.com/the-sciences/9-of-the-most-remarkable-scientific-discoveries-of-2024"
+                },
+                {
+                    title: "Revolutionary HIV Prevention Drug",
+                    description: "Lenacapavir injection protects people for at least six months, with trials testing whether a single shot can last a whole year.",
+                   
+                    date: "2024-11-15",
+                    link: "https://www.science.org/content/article/scienceadviser-all-breakthroughs-2024-what-topped-science-s-list"
+                },
+                {
+                    title: "UV Radiation's Cancer-Fighting Secret",
+                    description: "Scientists discover how UV radiation triggers Ly6a expression, leading to innovative cancer therapies that eradicated tumors in animal models.",
+                   
+                    date: "2024-12-05",
+                    link: "https://israel21c.org/incredible-scientific-discoveries-made-in-2024/"
+                },
+                {
+                    title: "Ancient Life on Mars Evidence Found",
+                    description: "Researchers turned up possible evidence of ancient microbial life on Mars, potentially revolutionizing our understanding of life in the universe.",
+                    
+                    date: "2024-09-20",
+                    link: "https://www.sciencenews.org/article/2024-science-discoveries-could-be-true"
+                },
+                {
+                    title: "Jellyfish-Inspired Crime Scene Technology",
+                    description: "Inventors create non-toxic, fluorescent spray inspired by jellyfish proteins that makes fingerprints visible under blacklight.",
+                    
+                    date: "2024-12-30",
+                    link: "https://www.smithsonianmag.com/innovation/seven-scientific-discoveries-from-2024-that-could-lead-to-new-inventionsfrom-indestructible-tardigrades-to-body-merging-comb-jellies-animals-can-teach-humans-so-much-about-medicine-robotics-aging-and-survival-180985741/"
+                }
+            ],
+            history: [
+                {
+                    title: "CRISPR Clinical Validation Advances",
+                    description: "2024 saw significant clinical validation of CRISPR gene editing technology, bringing us closer to treating previously undruggable diseases.",
+                    
+                    date: "2024-11-20",
+                    link: "https://www.cas.org/resources/cas-insights/scientific-breakthroughs-2024-emerging-trends-watch"
+                },
+                {
+                    title: "Bird Flu Mutation Discovery",
+                    description: "A single mutation Q226L found to enhance H5N1's ability to infect human cells, particularly in the respiratory tract.",
+                   
+                    date: "2024-12-05",
+                    link: "https://en.wikipedia.org/wiki/2024_in_science"
+                },
+                {
+                    title: "Orca Attack on Great White Documented",
+                    description: "For the first time, researchers observed and filmed a solitary orca attacking a white shark, behavior not previously documented.",
+                   
+                    link: "https://www.jpost.com/science/science-around-the-world/article-835500"
+                }
+            ],
+            travel: [
+                {
+                    title: "Iceland's Crystal Ice Caves",
+                    description: "Nature's frozen cathedrals offer breathtaking blue-tinted tunnels that form naturally each winter in Vatnajökull glacier.",
+                    
+                    date: "2024-11-15",
+                    link: "https://www.iceland.is/the-big-picture/nature-environment/glaciers"
+                },
+                {
+                    title: "Socotra Island: Alien Landscape on Earth",
+                    description: "Yemen's isolated paradise hosts 700 species found nowhere else, creating landscapes that seem extraterrestrial.",
+                    
+                    date: "2024-10-20",
+                    link: "https://www.nationalgeographic.com/travel/destinations/africa/yemen/socotra-island/"
+                },
+                {
+                    title: "Japan's Glowing Beaches",
+                    description: "Bioluminescent plankton create magical blue waves along Japan's coastline during summer nights.",
+                    
+                    date: "2024-07-25",
+                    link: "https://www.japan-guide.com/e/e2164.html"
+                },
+                {
+                    title: "Northern Lights Visible Further South",
+                    description: "Increased solar activity in 2024 brought aurora borealis displays to latitudes not seen in decades.",
+                    
+                    date: "2024-05-10",
+                    link: "https://www.space.com/northern-lights-2024"
+                }
+            ],
+            mystery: [
+                {
+                    title: "Deepfake Detection Breakthrough",
+                    description: "Columbia researchers expand AI text detection work into discovering deepfake videos, advancing digital authenticity verification.",
+                    
+                    date: "2024-09-12",
+                    link: "https://news.columbia.edu/news/13-columbia-science-discoveries-had-impact-2024"
+                },
+                {
+                    title: "Spider Silk-Inspired Microphones",
+                    description: "Researchers build ultra-sensitive microphones informed by spider silk properties, revolutionizing acoustic technology.",
+                    
+                    date: "2024-12-30",
+                    link: "https://www.smithsonianmag.com/innovation/seven-scientific-discoveries-from-2024-that-could-lead-to-new-inventionsfrom-indestructible-tardigrades-to-body-merging-comb-jellies-animals-can-teach-humans-so-much-about-medicine-robotics-aging-and-survival-180985741/"
+                },
+                {
+                    title: "Alzheimer's Person-to-Person Transmission Hints",
+                    description: "Researchers find possible evidence that Alzheimer's disease might spread between people, though more research is needed.",
+                    
+                    date: "2024-08-30",
+                    link: "https://www.sciencenews.org/article/2024-science-discoveries-could-be-true"
+                },
+                {
+                    title: "Green Chemistry Acceleration",
+                    description: "2024 saw accelerated expansion of green chemistry innovations, pushing toward more sustainable chemical processes.",
+                   
+                    date: "2024-10-08",
+                    link: "https://www.cas.org/resources/cas-insights/scientific-breakthroughs-2024-emerging-trends-watch"
+                }
+            ]
+        };
+
+        let currentFilter = 'all';
+        let loadedCount = 0;
+        let isLoading = false;
+
+        function shuffleArray(array) {
+            const shuffled = [...array];
+            for (let i = shuffled.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
+            }
+            return shuffled;
+        }
+
+        function getAllContent() {
+            const allContent = [];
+            Object.keys(contentData).forEach(category => {
+                contentData[category].forEach(item => {
+                    allContent.push({...item, category});
+                });
+            });
+            return shuffleArray(allContent);
+        }
+
+        function createContentCard(item, category) {
+            return `
+                <div class="content-card card-animate">
+                    <img src="${item.image}" alt="${item.title}" class="card-image">
+                    <div class="card-content">
+                        <span class="card-category">${category}</span>
+                        <h3 class="card-title">${item.title}</h3>
+                        <p class="card-description">${item.description}</p>
+                        <div class="card-footer">
+                            <span class="card-date">${item.date}</span>
+                            <a href="${item.link}" class="card-link">Read More</a>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        function loadContent(count = 6) {
+            if (isLoading) return;
+            isLoading = true;
+
+            const grid = document.getElementById('content-grid');
+            const loading = document.getElementById('loading');
+            loading.style.display = 'block';
+
+            setTimeout(() => {
+                let content = [];
+                
+                if (currentFilter === 'all') {
+                    content = getAllContent();
+                } else {
+                    content = shuffleArray(contentData[currentFilter].map(item => ({...item, category: currentFilter})));
+                }
+
+                // Duplicate content to simulate infinite scroll
+                const duplicatedContent = [];
+                for (let i = 0; i < Math.ceil(count / content.length); i++) {
+                    duplicatedContent.push(...content);
+                }
+
+                for (let i = 0; i < count && i < duplicatedContent.length; i++) {
+                    const item = duplicatedContent[i];
+                    grid.innerHTML += createContentCard(item, item.category);
+                    loadedCount++;
+                }
+
+                // Update stats
+                document.getElementById('articles-count').textContent = loadedCount;
+
+                loading.style.display = 'none';
+                isLoading = false;
+            }, 1000);
+        }
+
+        function filterContent(category) {
+            currentFilter = category;
+            loadedCount = 0;
+            document.getElementById('content-grid').innerHTML = '';
+            
+            // Update active button
+            document.querySelectorAll('.category-btn').forEach(btn => {
+                btn.classList.remove('active');
+            });
+            document.querySelector(`[data-category="${category}"]`).classList.add('active');
+            
+            loadContent(12);
+        }
+
+        function toggleTheme() {
+            const body = document.body;
+            const themeToggle = document.querySelector('.theme-toggle');
+            
+            if (body.getAttribute('data-theme') === 'dark') {
+                body.removeAttribute('data-theme');
+                themeToggle.textContent = '🌙';
+            } else {
+                body.setAttribute('data-theme', 'dark');
+                themeToggle.textContent = '☀️';
+            }
+        }
+
+        function updateScrollProgress() {
+            const scrolled = window.scrollY;
+            const maxHeight = document.documentElement.scrollHeight - window.innerHeight;
+            const progress = Math.round((scrolled / maxHeight) * 100);
+            document.getElementById('scroll-progress').textContent = progress + '%';
+        }
+
+        // Event listeners
+        document.querySelectorAll('.category-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                filterContent(btn.getAttribute('data-category'));
+            });
+        });
+
+        // Infinite scroll
+        window.addEventListener('scroll', () => {
+            updateScrollProgress();
+            
+            if ((window.innerHeight + window.scrollY) >= document.documentElement.scrollHeight - 1000) {
+                loadContent(6);
+            }
+        });
+
+        // Initialize
+        loadContent(12);
+        
+        // Add some "Did You Know?" facts periodically
+        setInterval(() => {
+            const facts = [
+                "The human brain has approximately 86 billion neurons!",
+                "Honey never spoils - archaeologists have found edible honey in Egyptian tombs!",
+                "A single bolt of lightning contains enough energy to power a house for two weeks!",
+                "The Great Wall of China is not visible from space with the naked eye!",
+                "Octopuses have three hearts and blue blood!"
+            ];
+            
+            if (Math.random() > 0.7) {
+                console.log("🧠 Did You Know? " + facts[Math.floor(Math.random() * facts.length)]);
+            }
+        }, 10000);
+    </script>
+</body>
+</html>
